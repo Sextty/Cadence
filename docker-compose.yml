@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cadence-postgres
+    environment:
+      POSTGRES_USER: cadence
+      POSTGRES_PASSWORD: cadence
+      POSTGRES_DB: cadence
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cadence"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: ./api
+    container_name: cadence-api
+    environment:
+      DATABASE_URL: postgresql://cadence:cadence@postgres:5432/cadence
+      PORT: "4200"
+      JWT_SECRET: change-me-in-production
+    ports:
+      - "4200:4200"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    container_name: cadence-web
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  pg-data:
